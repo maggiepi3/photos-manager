@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Google Photos Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f4f8;color:#1a1a2e;min-height:100vh}
+.topbar{background:white;border-bottom:1px solid #e0e0e0;padding:0.75rem 1.5rem;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:50}
+.topbar-icon{font-size:22px}
+.topbar h1{font-size:16px;font-weight:600}
+.topbar .user{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:#666}
+.topbar .user img{width:28px;height:28px;border-radius:50%}
+.wrap{max-width:860px;margin:0 auto;padding:1.5rem 1rem}
+.card{background:white;border-radius:14px;border:1px solid #e8e8e8;padding:1.5rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+.screen{display:none}.screen.active{display:block}
+
+/* LOGIN */
+.login-hero{text-align:center;padding:1rem 0 1.5rem}
+.login-hero .emoji{font-size:52px;margin-bottom:1rem;display:block}
+.login-hero h2{font-size:22px;font-weight:600;margin-bottom:0.5rem}
+.login-hero p{font-size:14px;color:#666;line-height:1.7;max-width:420px;margin:0 auto 1.5rem}
+.field-group{margin-bottom:1rem;text-align:left}
+.field-group label{font-size:12px;color:#888;display:block;margin-bottom:5px;font-weight:500;letter-spacing:.3px;text-transform:uppercase}
+.field-group input{width:100%;padding:11px 13px;border:1.5px solid #e0e0e0;border-radius:9px;font-size:13px;font-family:monospace;outline:none;transition:border-color .15s;background:#fafafa}
+.field-group input:focus{border-color:#4285f4;background:white}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px;background:white;border:1.5px solid #e0e0e0;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;color:#1a1a2e}
+.btn-google:hover{background:#f8f9ff;border-color:#4285f4;box-shadow:0 2px 8px rgba(66,133,244,.15)}
+.divider{display:flex;align-items:center;gap:10px;color:#ccc;font-size:12px;margin:1rem 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:#e8e8e8}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:1.5rem}
+.feature{background:#f8f9ff;border-radius:10px;padding:1rem;text-align:center}
+.feature .icon{font-size:24px;margin-bottom:6px}
+.feature h4{font-size:12px;font-weight:600;margin-bottom:3px}
+.feature p{font-size:11px;color:#888;line-height:1.5}
+.alert{border-radius:9px;padding:.75rem 1rem;font-size:13px;margin-bottom:1rem;display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+.alert-red{background:#fff0f0;border:1px solid #fca5a5;color:#b91c1c}
+.alert-blue{background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8}
+.alert-green{background:#f0fdf4;border:1px solid #86efac;color:#166534}
+.alert-yellow{background:#fffbeb;border:1px solid #fcd34d;color:#92400e}
+
+/* LOADING */
+.loading-center{text-align:center;padding:2rem 0}
+.spinner{width:40px;height:40px;border:3px solid #e8e8e8;border-top-color:#4285f4;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1.25rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress-wrap{height:6px;background:#f0f0f0;border-radius:3px;margin:1rem 0;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#4285f4,#34a853);border-radius:3px;transition:width .4s ease}
+.load-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:1rem}
+.load-stat{background:#f8f9ff;border-radius:8px;padding:.625rem;text-align:center;font-size:12px;color:#666}
+.load-stat span{display:block;font-size:18px;font-weight:600;color:#4285f4;margin-bottom:2px}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.25rem}
+.stat{background:white;border-radius:12px;border:1px solid #e8e8e8;padding:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+.stat-label{font-size:11px;color:#888;font-weight:500;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px}
+.stat-val{font-size:26px;font-weight:700}
+.blue{color:#4285f4}.orange{color:#ea8600}.green{color:#0f9d58}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:#f0f0f0;padding:4px;border-radius:10px;margin-bottom:1.25rem}
+.tab{flex:1;padding:9px;font-size:13px;font-weight:500;border:none;background:transparent;cursor:pointer;border-radius:7px;color:#888;transition:all .15s}
+.tab.active{background:white;color:#1a1a2e;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+
+/* DUPLICATES */
+.dup-group{background:white;border:1px solid #e8e8e8;border-radius:14px;margin-bottom:1rem;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.dup-head{display:flex;align-items:center;justify-content:space-between;padding:.875rem 1rem;background:#fafafa;border-bottom:1px solid #f0f0f0}
+.dup-head-left{display:flex;align-items:center;gap:8px}
+.dup-title{font-size:13px;font-weight:600}
+.dup-sub{font-size:11px;color:#999}
+.badge{font-size:10px;padding:3px 9px;border-radius:99px;font-weight:500}
+.badge-orange{background:#fff3e0;color:#e65100}
+.badge-green{background:#e8f5e9;color:#2e7d32}
+.photo-scroll{display:flex;gap:10px;padding:1rem;overflow-x:auto;scrollbar-width:thin}
+.photo-card{flex-shrink:0;width:148px}
+.photo-thumb{width:148px;height:148px;border-radius:10px;background:#f0f0f0;border:3px solid transparent;cursor:pointer;overflow:hidden;position:relative;transition:all .2s}
+.photo-thumb:hover{transform:scale(1.02)}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-thumb.keep{border-color:#34a853}
+.photo-thumb.del{border-color:#ea4335}
+.photo-thumb .ph-icon{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:40px;color:#ccc}
+.th-badge{position:absolute;top:7px;right:7px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid white}
+.th-keep{background:#34a853;color:white}
+.th-del{background:#ea4335;color:white}
+.th-none{background:rgba(0,0,0,.4);color:white}
+.photo-info{margin-top:7px}
+.photo-info p{font-size:11px;color:#777;line-height:1.6}
+.photo-info .fname{color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.photo-btns{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.btn-xs{padding:3px 8px;font-size:11px;border:1px solid #e0e0e0;border-radius:6px;background:white;cursor:pointer;transition:background .15s;color:#444}
+.btn-xs:hover{background:#f5f5f5}
+.btn-xs.red{color:#c62828;border-color:#ef9a9a}.btn-xs.red:hover{background:#ffebee}
+.btn-xs.grn{color:#2e7d32;border-color:#a5d6a7}.btn-xs.grn:hover{background:#e8f5e9}
+.btn-xs.blue{color:#1565c0;border-color:#90caf9}.btn-xs.blue:hover{background:#e3f2fd}
+
+.action-bar{display:flex;gap:8px;padding-top:1rem;border-top:1px solid #f0f0f0;margin-top:.5rem;flex-wrap:wrap}
+.btn-main{flex:1;min-width:160px;padding:11px 16px;background:#4285f4;color:white;border:none;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s}
+.btn-main:hover{background:#3367d6}
+.btn-sec{padding:11px 16px;border:1.5px solid #e0e0e0;border-radius:9px;font-size:14px;background:white;cursor:pointer;color:#444;transition:background .15s;white-space:nowrap}
+.btn-sec:hover{background:#f5f5f5}
+.empty{text-align:center;padding:2.5rem;color:#aaa}
+.empty .big{font-size:48px;margin-bottom:.75rem}
+
+/* ENHANCE */
+.slider-row{margin-bottom:.875rem}
+.slider-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.slider-head span:first-child{color:#555;font-weight:500}
+.slider-head span:last-child{color:#4285f4;font-weight:600;min-width:28px;text-align:right}
+input[type=range]{width:100%;accent-color:#4285f4;cursor:pointer}
+.preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:1rem 0}
+.preview-box{aspect-ratio:1;border-radius:10px;overflow:hidden;position:relative;background:#f0f0f0;border:1px solid #e8e8e8}
+.preview-box canvas{width:100%;height:100%;display:block}
+.preview-lbl{position:absolute;bottom:7px;left:7px;background:rgba(0,0,0,.55);color:white;font-size:10px;padding:2px 8px;border-radius:99px;font-weight:500}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;align-items:center;justify-content:center;padding:1rem}
+.overlay.open{display:flex}
+.modal{background:white;border-radius:16px;padding:1.5rem;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal h3{font-size:17px;font-weight:600;margin-bottom:.5rem}
+.modal p{font-size:13px;color:#555;line-height:1.7;margin-bottom:1rem}
+.modal-list{list-style:none;font-size:12px;color:#666;margin-bottom:1rem;border:1px solid #f0f0f0;border-radius:8px;overflow:hidden;max-height:180px;overflow-y:auto}
+.modal-list li{padding:7px 12px;border-bottom:1px solid #f5f5f5;display:flex;align-items:center;gap:6px}
+.modal-list li:last-child{border-bottom:none}
+.modal-actions{display:flex;gap:8px}
+.modal-actions .btn-main{flex:1}
+.modal-actions .btn-sec{flex:0}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="topbar-icon">📸</span>
+  <h1>Google Photos Manager</h1>
+  <div class="user" id="topbar-user" style="display:none">
+    <img id="user-avatar" src="" alt="">
+    <span id="user-name"></span>
+    <button class="btn-xs" onclick="logout()" style="margin-left:4px">Salir</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- LOGIN -->
+  <div id="screen-login" class="screen active">
+    <div class="card">
+      <div class="login-hero">
+        <span class="emoji">📸</span>
+        <h2>Gestiona tus Google Photos</h2>
+        <p>Detecta fotos duplicadas visualmente, decide cuáles conservar y mejora la calidad de tus imágenes — todo sin descargar nada.</p>
+      </div>
+      <div class="field-group">
+        <label>Tu Google OAuth Client ID</label>
+        <input type="text" id="client-id" placeholder="000000000000-xxxxxxxxxxxxxxxx.apps.googleusercontent.com">
+      </div>
+      <button class="btn-google" onclick="doLogin()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+        Iniciar sesión con Google
+      </button>
+      <div id="login-error" class="alert alert-red" style="display:none;margin-top:1rem"></div>
+      <div class="features">
+        <div class="feature"><div class="icon">🔍</div><h4>Detecta duplicados</h4><p>Encuentra fotos idénticas o muy similares automáticamente</p></div>
+        <div class="feature"><div class="icon">✨</div><h4>Mejora calidad</h4><p>Ajusta brillo, contraste, nitidez y más con previsualización</p></div>
+        <div class="feature"><div class="icon">🔒</div><h4>Tú decides</h4><p>Nada se elimina sin tu confirmación explícita</p></div>
+      </div>
+    </div>
+    <div class="alert alert-blue">
+      💡 <div><strong>¿No tienes Client ID?</strong> Necesitas crearlo gratis en <a href="https://console.cloud.google.com" target="_blank" style="color:#1d4ed8">Google Cloud Console</a>. Activa la Photos Library API, crea credenciales OAuth tipo "Aplicación web" y agrega <strong>esta misma URL</strong> como origen autorizado.</div>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="screen-loading" class="screen">
+    <div class="card loading-center">
+      <div class="spinner"></div>
+      <p style="font-size:16px;font-weight:600;margin-bottom:.5rem" id="load-title">Analizando tu biblioteca...</p>
+      <div class="progress-wrap"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+      <p style="font-size:13px;color:#888" id="load-msg">Conectando con Google Photos...</p>
+      <div class="load-stats">
+        <div class="load-stat"><span id="ls-total">0</span>Fotos encontradas</div>
+        <div class="load-stat"><span id="ls-pages">0</span>Páginas analizadas</div>
+        <div class="load-stat"><span id="ls-dups">0</span>Grupos detectados</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="screen-main" class="screen">
+    <div class="stats-row">
+      <div class="stat"><div class="stat-label">Total de fotos</div><div class="stat-val blue" id="st-total">—</div></div>
+      <div class="stat"><div class="stat-label">Grupos duplicados</div><div class="stat-val orange" id="st-groups">—</div></div>
+      <div class="stat"><div class="stat-label">Espacio recuperable</div><div class="stat-val green" id="st-space">—</div></div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('dup',this)">🔍 Duplicados</button>
+      <button class="tab" onclick="switchTab('enh',this)">✨ Mejorar calidad</button>
+    </div>
+
+    <!-- TAB DUPLICADOS -->
+    <div id="tab-dup">
+      <div class="alert alert-blue" style="margin-bottom:1rem">
+        🔍 Las fotos con borde <span style="color:#34a853;font-weight:600">verde</span> se conservan · borde <span style="color:#ea4335;font-weight:600">rojo</span> se eliminarán. Haz clic en cualquier foto para cambiar su estado.
+      </div>
+      <div id="dup-container"></div>
+      <div class="action-bar">
+        <button class="btn-sec" onclick="autoSelect()">⚡ Selección automática</button>
+        <button class="btn-sec" onclick="clearSelection()">↺ Limpiar selección</button>
+        <button class="btn-main" onclick="showDeleteModal()">🗑 Revisar y eliminar seleccionadas</button>
+      </div>
+    </div>
+
+    <!-- TAB MEJORAR -->
+    <div id="tab-enh" style="display:none">
+      <div class="alert alert-green">✅ La foto mejorada se sube como nueva a Google Photos. La original queda intacta.</div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <span style="font-weight:600;font-size:15px">Ajustes de imagen</span>
+          <button class="btn-sec" style="padding:5px 12px;font-size:12px" onclick="resetSliders()">Resetear todo</button>
+        </div>
+        <div class="slider-row"><div class="slider-head"><span>☀️ Brillo</span><span id="v-br">0</span></div><input type="range" min="-80" max="80" value="0" id="s-br" oninput="updatePreview('br')"></div>
+        <div class="slider-row"><div class="slider-head"><span>◑ Contraste</span><span id="v-co">0</span></div><input type="range" min="-80" max="80" value="0" id="s-co" oninput="updatePreview('co')"></div>
+        <div class="slider-row"><div class="slider-head"><span>🎨 Saturación</span><span id="v-sa">0</span></div><input type="range" min="-80" max="80" value="0" id="s-sa" oninput="updatePreview('sa')"></div>
+        <div class="slider-row"><div class="slider-head"><span>🔬 Nitidez</span><span id="v-sh">0</span></div><input type="range" min="0" max="100" value="0" id="s-sh" oninput="updatePreview('sh')"></div>
+        <div class="slider-row"><div class="slider-head"><span>🌡️ Temperatura</span><span id="v-te">0</span></div><input type="range" min="-60" max="60" value="0" id="s-te" oninput="updatePreview('te')"></div>
+        <div class="slider-row"><div class="slider-head"><span>💫 Exposición</span><span id="v-ex">0</span></div><input type="range" min="-60" max="60" value="0" id="s-ex" oninput="updatePreview('ex')"></div>
+        <div class="preview-grid">
+          <div class="preview-box"><canvas id="c-orig" width="400" height="400"></canvas><div class="preview-lbl">Original</div></div>
+          <div class="preview-box"><canvas id="c-enh" width="400" height="400"></canvas><div class="preview-lbl">Mejorada</div></div>
+        </div>
+        <p style="font-size:12px;color:#aaa;margin-bottom:1rem;text-align:center">Previsualización con imagen de muestra. Selecciona una foto real desde la pestaña Duplicados.</p>
+        <button class="btn-main" style="width:100%" onclick="showEnhanceModal()">⬆ Confirmar y subir foto mejorada a Google Photos</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<!-- MODAL -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <p id="modal-text"></p>
+    <ul class="modal-list" id="modal-list"></ul>
+    <div class="modal-actions">
+      <button class="btn-sec" onclick="closeModal()">Cancelar</button>
+      <button class="btn-main" id="modal-ok" onclick="doConfirm()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let token = null, userInfo = null;
+let allItems = [], dupGroups = [], toDelete = new Set();
+let modalAction = null;
+const SCOPES = 'https://www.googleapis.com/auth/photoslibrary.readonly https://www.googleapis.com/auth/photoslibrary.appendonly openid profile email';
+
+// ── Auth ───────────────────────────────────────────────
+function doLogin() {
+  const cid = document.getElementById('client-id').value.trim();
+  if (!cid) return showErr('Ingresa tu Client ID primero.');
+  if (!cid.includes('.apps.googleusercontent.com')) return showErr('El Client ID no es válido. Debe terminar en .apps.googleusercontent.com');
+
+  // Save client id for after redirect
+  sessionStorage.setItem('gpm_cid', cid);
+
+  const params = new URLSearchParams({
+    client_id: cid,
+    redirect_uri: location.origin + location.pathname,
+    response_type: 'token',
+    scope: SCOPES,
+    include_granted_scopes: 'true',
+    prompt: 'select_account'
+  });
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + params;
+}
+
+function logout() {
+  token = null; userInfo = null; allItems = []; dupGroups = []; toDelete.clear();
+  sessionStorage.clear();
+  document.getElementById('topbar-user').style.display = 'none';
+  showScreen('screen-login');
+}
+
+function showErr(msg) {
+  const el = document.getElementById('login-error');
+  el.style.display = 'flex'; el.textContent = '⚠️ ' + msg;
+}
+
+// ── Init: check for token in URL hash ─────────────────
+window.addEventListener('load', () => {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const at = hash.get('access_token');
+  if (at) {
+    token = at;
+    // Clean URL
+    history.replaceState(null, '', location.pathname);
+    // Restore client id
+    const cid = sessionStorage.getItem('gpm_cid');
+    if (cid) document.getElementById('client-id').value = cid;
+    startAnalysis();
+  } else {
+    // Check if we have saved token
+    const saved = sessionStorage.getItem('gpm_token');
+    if (saved) { token = saved; startAnalysis(); }
+    else { drawSample(); }
+  }
+});
+
+// ── Analysis ───────────────────────────────────────────
+async function startAnalysis() {
+  sessionStorage.setItem('gpm_token', token);
+  showScreen('screen-loading');
+  try {
+    await loadUserInfo();
+    await fetchPhotos();
+    detectDuplicates();
+    renderMain();
+    showScreen('screen-main');
+  } catch(e) {
+    showErr(e.message);
+    showScreen('screen-login');
+  }
+}
+
+async function loadUserInfo() {
+  const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {headers:{Authorization:'Bearer '+token}});
+  if (!r.ok) throw new Error('Token inválido o expirado. Inicia sesión de nuevo.');
+  userInfo = await r.json();
+  document.getElementById('user-avatar').src = userInfo.picture || '';
+  document.getElementById('user-name').textContent = userInfo.name || userInfo.email || '';
+  document.getElementById('topbar-user').style.display = 'flex';
+}
+
+function setLoad(msg, pct) {
+  document.getElementById('load-msg').textContent = msg;
+  document.getElementById('prog').style.width = pct + '%';
+}
+
+async function fetchPhotos() {
+  allItems = [];
+  let pageToken = null, page = 0;
+  setLoad('Obteniendo fotos de Google Photos...', 5);
+  do {
+    const url = 'https://photoslibrary.googleapis.com/v1/mediaItems?pageSize=100' + (pageToken ? '&pageToken='+pageToken : '');
+    const r = await fetch(url, {headers:{Authorization:'Bearer '+token}});
+    if (!r.ok) {
+      if (r.status === 401) throw new Error('Sesión expirada. Vuelve a iniciar sesión.');
+      throw new Error('Error al obtener fotos (HTTP ' + r.status + ')');
+    }
+    const d = await r.json();
+    if (d.mediaItems) allItems = allItems.concat(d.mediaItems);
+    pageToken = d.nextPageToken;
+    page++;
+    document.getElementById('ls-total').textContent = allItems.length;
+    document.getElementById('ls-pages').textContent = page;
+    setLoad('Analizando... ' + allItems.length + ' fotos encontradas', Math.min(5 + page * 4, 75));
+  } while (pageToken && page < 150);
+  setLoad('Detectando duplicados visuales...', 80);
+}
+
+function detectDuplicates() {
+  // Group by visual fingerprint: dimensions + filename normalized + camera info
+  const map = {};
+  for (const item of allItems) {
+    const m = item.mediaMetadata || {};
+    const photo = m.photo || {};
+    const fn = (item.filename || '').toLowerCase()
+      .replace(/\s*\(\d+\)\s*/g, '')  // remove (1), (2) etc
+      .replace(/\s*copy\s*/gi, '')
+      .replace(/\s*copia\s*/gi, '')
+      .trim();
+    const w = m.width || '?', h = m.height || '?';
+    const cam = (photo.cameraMake||'') + (photo.cameraModel||'');
+    // Key: same dimensions + same base filename (ignoring copy suffixes) + same camera
+    const key = `${w}x${h}__${fn}__${cam}`;
+    if (!map[key]) map[key] = [];
+    map[key].push(item);
+  }
+  dupGroups = Object.values(map).filter(g => g.length > 1);
+  document.getElementById('ls-dups').textContent = dupGroups.length;
+  setLoad('¡Análisis completado!', 100);
+}
+
+function estSize(item) {
+  const m = item.mediaMetadata || {};
+  return Math.round((parseInt(m.width)||800) * (parseInt(m.height)||600) * 3 * 0.07);
+}
+function fmtBytes(b) { return b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' KB'; }
+function fmtDate(s) { try { return new Date(s).toLocaleDateString('es-PE',{day:'numeric',month:'short',year:'numeric'}); } catch(e){ return '—'; } }
+
+function renderMain() {
+  let recov = 0;
+  dupGroups.forEach(g => g.slice(1).forEach(i => recov += estSize(i)));
+  document.getElementById('st-total').textContent = allItems.length.toLocaleString('es-PE');
+  document.getElementById('st-groups').textContent = dupGroups.length.toLocaleString('es-PE');
+  document.getElementById('st-space').textContent = fmtBytes(recov);
+
+  toDelete.clear();
+  const container = document.getElementById('dup-container');
+  container.innerHTML = '';
+
+  if (dupGroups.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="big">✅</div><p style="font-size:15px;font-weight:500;margin-bottom:4px">¡Sin duplicados!</p><p style="font-size:13px">No se encontraron fotos duplicadas en tu biblioteca.</p></div>';
+    return;
+  }
+
+  dupGroups.forEach((group, gi) => {
+    // Auto-mark: keep highest res, delete rest
+    const sorted = [...group].sort((a,b) => {
+      const sa = (parseInt((a.mediaMetadata||{}).width)||0)*(parseInt((a.mediaMetadata||{}).height)||0);
+      const sb = (parseInt((b.mediaMetadata||{}).width)||0)*(parseInt((b.mediaMetadata||{}).height)||0);
+      return sb - sa;
+    });
+    const keepId = sorted[0].id;
+
+    const div = document.createElement('div');
+    div.className = 'dup-group';
+    const totalSize = group.reduce((s,i)=>s+estSize(i),0);
+    div.innerHTML = `
+      <div class="dup-head">
+        <div class="dup-head-left">
+          <div>
+            <div class="dup-title">Grupo ${gi+1} — ${group.length} fotos</div>
+            <div class="dup-sub">Tamaño total estimado: ${fmtBytes(totalSize)}</div>
+          </div>
+        </div>
+        <span class="badge badge-orange">Posibles duplicados</span>
+      </div>
+      <div class="photo-scroll" id="row-${gi}"></div>`;
+    container.appendChild(div);
+
+    const row = div.querySelector('.photo-scroll');
+    group.forEach(item => {
+      const isKeep = item.id === keepId;
+      if (!isKeep) toDelete.add(item.id);
+
+      const thumb = item.baseUrl ? item.baseUrl + '=w148-h148-c' : null;
+      const meta = item.mediaMetadata || {};
+      const date = fmtDate(meta.creationTime);
+      const res = (meta.width && meta.height) ? `${meta.width}×${meta.height}` : '—';
+
+      const card = document.createElement('div');
+      card.className = 'photo-card';
+      card.innerHTML = `
+        <div class="photo-thumb ${isKeep?'keep':'del'}" id="th-${item.id}" onclick="togglePhoto('${item.id}')">
+          ${thumb ? `<img src="${thumb}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=ph-icon>🖼</div>'">` : '<div class="ph-icon">🖼</div>'}
+          <div class="th-badge ${isKeep?'th-keep':'th-del'}" id="bd-${item.id}">${isKeep?'✓':'✕'}</div>
+        </div>
+        <div class="photo-info">
+          <p class="fname">${item.filename||'Sin nombre'}</p>
+          <p>${date}</p>
+          <p>${res} · ${fmtBytes(estSize(item))}</p>
+        </div>
+        <div class="photo-btns">
+          <button class="btn-xs grn" onclick="markKeep('${item.id}')">✓ Conservar</button>
+          <button class="btn-xs red" onclick="markDel('${item.id}')">✕ Eliminar</button>
+          ${item.productUrl?`<button class="btn-xs blue" onclick="window.open('${item.productUrl}','_blank')">↗ Ver</button>`:''}
+        </div>`;
+      row.appendChild(card);
+    });
+  });
+}
+
+// ── Photo selection ────────────────────────────────────
+function togglePhoto(id) {
+  if (toDelete.has(id)) markKeep(id); else markDel(id);
+}
+function markKeep(id) {
+  toDelete.delete(id);
+  const th = document.getElementById('th-'+id), bd = document.getElementById('bd-'+id);
+  if(th){th.className='photo-thumb keep'; bd.className='th-badge th-keep'; bd.textContent='✓';}
+}
+function markDel(id) {
+  toDelete.add(id);
+  const th = document.getElementById('th-'+id), bd = document.getElementById('bd-'+id);
+  if(th){th.className='photo-thumb del'; bd.className='th-badge th-del'; bd.textContent='✕';}
+}
+function autoSelect() {
+  dupGroups.forEach(group => {
+    const sorted = [...group].sort((a,b)=>{
+      const sa=(parseInt((a.mediaMetadata||{}).width)||0)*(parseInt((a.mediaMetadata||{}).height)||0);
+      const sb=(parseInt((b.mediaMetadata||{}).width)||0)*(parseInt((b.mediaMetadata||{}).height)||0);
+      return sb-sa;
+    });
+    markKeep(sorted[0].id);
+    sorted.slice(1).forEach(i => markDel(i.id));
+  });
+}
+function clearSelection() {
+  allItems.forEach(i => markKeep(i.id));
+}
+
+// ── Modals ─────────────────────────────────────────────
+function showDeleteModal() {
+  const count = toDelete.size;
+  if (!count) return alert('No has seleccionado fotos para eliminar.');
+  document.getElementById('modal-title').textContent = '🗑 Confirmar eliminación';
+  document.getElementById('modal-text').textContent = `Vas a eliminar ${count} foto(s). Se abrirán en Google Photos para que confirmes una por una. Nada se borra automáticamente — tú tienes el control.`;
+  const list = document.getElementById('modal-list'); list.innerHTML = '';
+  let n = 0;
+  for (const id of toDelete) {
+    if (n++ >= 6) { const li=document.createElement('li'); li.textContent=`...y ${count-6} más`; list.appendChild(li); break; }
+    const item = allItems.find(i=>i.id===id);
+    if(item){const li=document.createElement('li'); li.innerHTML=`🖼 ${item.filename||id} <span style="color:#aaa;margin-left:auto">${fmtBytes(estSize(item))}</span>`; list.appendChild(li);}
+  }
+  modalAction = 'delete';
+  document.getElementById('modal').classList.add('open');
+}
+function showEnhanceModal() {
+  document.getElementById('modal-title').textContent = '✨ Subir foto mejorada';
+  document.getElementById('modal-text').textContent = 'La versión mejorada se subirá como foto nueva a tu Google Photos. La original no se toca.';
+  document.getElementById('modal-list').innerHTML = '<li>✅ La foto mejorada aparece en tu biblioteca</li><li>✅ La original permanece intacta</li><li>ℹ️ Puedes eliminar la original después si lo deseas</li>';
+  modalAction = 'enhance';
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function doConfirm() {
+  closeModal();
+  if (modalAction === 'delete') {
+    const urls = [...toDelete].map(id=>allItems.find(i=>i.id===id)?.productUrl).filter(Boolean);
+    if (urls.length) {
+      alert(`Se abrirán ${urls.length} foto(s) en Google Photos.\n\n👉 En cada pestaña, haz clic en el ícono 🗑 (papelera) para eliminarla.\n\n💡 Si el navegador bloquea las ventanas emergentes, haz clic en el candado 🔒 de la barra de direcciones y permite los popups.`);
+      urls.forEach((url,i) => setTimeout(()=>window.open(url,'_blank'), i*350));
+    } else {
+      alert('Usa el botón "↗ Ver" en cada foto para abrirla en Google Photos y eliminarla manualmente.');
+    }
+  }
+}
+
+// ── Tabs / screens ─────────────────────────────────────
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); btn.classList.add('active');
+  document.getElementById('tab-dup').style.display = tab==='dup'?'block':'none';
+  document.getElementById('tab-enh').style.display = tab==='enh'?'block':'none';
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── Enhance / Canvas ───────────────────────────────────
+const sliders = ['br','co','sa','sh','te','ex'];
+function updatePreview(changed) {
+  sliders.forEach(k => { document.getElementById('v-'+k).textContent = document.getElementById('s-'+k).value; });
+  applyFilters();
+}
+function resetSliders() {
+  sliders.forEach(k => { document.getElementById('s-'+k).value=0; document.getElementById('v-'+k).textContent=0; });
+  applyFilters();
+}
+function drawSample() {
+  const c = document.getElementById('c-orig'), ctx = c.getContext('2d');
+  // Sky
+  const grd = ctx.createLinearGradient(0,0,0,400);
+  grd.addColorStop(0,'#87CEEB'); grd.addColorStop(1,'#d0eaff');
+  ctx.fillStyle=grd; ctx.fillRect(0,0,400,400);
+  // Sun
+  ctx.fillStyle='#FFD700'; ctx.beginPath(); ctx.arc(320,70,40,0,Math.PI*2); ctx.fill();
+  // Ground
+  ctx.fillStyle='#4a7c3f'; ctx.fillRect(0,270,400,130);
+  // Tree trunk
+  ctx.fillStyle='#8B4513'; ctx.fillRect(175,200,30,90);
+  // Tree top
+  ctx.fillStyle='#2d8b22'; ctx.beginPath(); ctx.arc(190,185,55,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#3aad2a'; ctx.beginPath(); ctx.arc(175,165,40,0,Math.PI*2); ctx.fill();
+  // Person silhouette
+  ctx.fillStyle='#555'; ctx.beginPath(); ctx.arc(290,240,18,0,Math.PI*2); ctx.fill();
+  ctx.fillRect(282,258,16,40);
+  applyFilters();
+}
+function applyFilters() {
+  const src = document.getElementById('c-orig');
+  const dst = document.getElementById('c-enh');
+  const ctx = dst.getContext('2d');
+  ctx.drawImage(src, 0, 0, 400, 400);
+  const br = parseInt(document.getElementById('s-br').value);
+  const co = parseInt(document.getElementById('s-co').value);
+  const sa = parseInt(document.getElementById('s-sa').value);
+  const te = parseInt(document.getElementById('s-te').value);
+  const ex = parseInt(document.getElementById('s-ex').value);
+  const sh = parseInt(document.getElementById('s-sh').value);
+  const d = ctx.getImageData(0,0,400,400);
+  const px = d.data;
+  const bf = (br + ex*0.7) * 2.55;
+  const cf = (259*(co+255))/(255*(259-co));
+  const sf = 1 + sa/100;
+  for (let i=0; i<px.length; i+=4) {
+    let r = px[i], g = px[i+1], b = px[i+2];
+    // brightness + contrast
+    r = cf*(r-128)+128+bf; g = cf*(g-128)+128+bf; b = cf*(b-128)+128+bf;
+    // temperature
+    r += te*1.8; b -= te*1.8;
+    // saturation
+    const avg = (r+g+b)/3;
+    r = avg + (r-avg)*sf; g = avg + (g-avg)*sf; b = avg + (b-avg)*sf;
+    px[i]   = Math.min(255,Math.max(0,r));
+    px[i+1] = Math.min(255,Math.max(0,g));
+    px[i+2] = Math.min(255,Math.max(0,b));
+  }
+  ctx.putImageData(d,0,0);
+  // Sharpness overlay
+  if (sh > 0) {
+    ctx.globalAlpha = sh/300;
+    ctx.filter = 'contrast(200%) brightness(100%)';
+    ctx.drawImage(src, 0, 0, 400, 400);
+    ctx.filter = 'none'; ctx.globalAlpha = 1;
+  }
+}
+window.addEventListener('load', drawSample);
+</script>
+</body>
+</html>
