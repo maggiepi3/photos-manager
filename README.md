@@ -1,0 +1,2 @@
+# photos-manager
+Fotos Duplicados
